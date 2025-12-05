@@ -1,0 +1,414 @@
+{% extends "base.html" %}
+
+{% block extra_css %}
+<style>
+    .calendar-grid {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 2px;
+        background: rgba(255, 255, 255, 0.1);
+        padding: 2px;
+        border-radius: 8px;
+        margin-bottom: 24px;
+    }
+    
+    .calendar-header {
+        text-align: center;
+        padding: 8px;
+        background: rgba(0, 0, 0, 0.3);
+        font-weight: 500;
+        font-size: 12px;
+        text-transform: uppercase;
+    }
+    
+    .calendar-day {
+        aspect-ratio: 1;
+        background: rgba(255, 255, 255, 0.05);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.2s;
+        position: relative;
+        font-size: 14px;
+    }
+    
+    .calendar-day:hover {
+        background: rgba(255, 255, 255, 0.1);
+    }
+    
+    .calendar-day.unavailable {
+        background: var(--danger);
+        color: white;
+    }
+    
+    .calendar-day.unavailable:hover {
+        background: #e53935;
+    }
+    
+    .calendar-day.saturday {
+        background: var(--dawn-light);
+        color: white;
+        font-weight: 500;
+    }
+    
+    .calendar-day.saturday.unavailable {
+        background: var(--danger);
+    }
+    
+    .calendar-day.other-month {
+        opacity: 0.3;
+    }
+    
+    .calendar-day.past {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+    
+    .month-nav {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 16px;
+    }
+    
+    .month-title {
+        font-size: 18px;
+        font-weight: 500;
+    }
+    
+    .availability-form {
+        background: rgba(0, 0, 0, 0.2);
+        padding: 20px;
+        border-radius: 8px;
+        margin-bottom: 24px;
+    }
+    
+    .availability-list {
+        max-height: 300px;
+        overflow-y: auto;
+    }
+    
+    .availability-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px;
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 4px;
+        margin-bottom: 8px;
+    }
+    
+    .availability-date {
+        font-weight: 500;
+    }
+    
+    .availability-notes {
+        opacity: 0.7;
+        font-size: 14px;
+    }
+    
+    .legend {
+        display: flex;
+        gap: 16px;
+        margin-bottom: 16px;
+        font-size: 14px;
+    }
+    
+    .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    
+    .legend-color {
+        width: 16px;
+        height: 16px;
+        border-radius: 2px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <header>
+        <div class="flex justify-between">
+            <div>
+                <h1>Availability Management</h1>
+                {% if allow_coach_selection %}
+                    <div class="greeting">Modify availability for any coach.</div>
+                {% else %}
+                    <div class="greeting">Mark dates when you're unavailable to coach</div>
+                {% endif %}
+            </div>
+            <div class="nav">
+                <a href="{{ url_for('dashboard') }}">Dashboard</a>
+                {% if allow_coach_selection %}
+                    <a href="{{ url_for('coaches_page') }}">Coaches</a>
+                {% endif %}
+                <a href="{{ url_for('availability_page', coach_id=selected_coach.id if allow_coach_selection else None) }}" class="active">Availability</a>
+            </div>
+        </div>
+        {% if allow_coach_selection %}
+            <div style="margin-top: 16px;">
+                <label for="coachSelector" style="font-size: 14px; opacity: 0.8;">Viewing availability for:</label>
+                <select id="coachSelector" style="margin-left: 8px; padding: 6px 12px; border-radius: 4px;">
+                    {% for coach in coaches_list %}
+                        <option value="{{ coach.id }}" {% if coach.id == selected_coach.id %}selected{% endif %}>{{ coach.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        {% endif %}
+    </header>
+
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            {% for message in messages %}
+                <div class="message success">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="grid grid-2">
+        <!-- Calendar View -->
+        <div class="card">
+            <div class="card-title">Calendar View</div>
+            
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="legend-color" style="background: var(--dawn-light);"></div>
+                    <span>Saturday (Coaching Day)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: var(--danger);"></div>
+                    <span>Unavailable</span>
+                </div>
+            </div>
+            
+            <div class="month-nav">
+                <button class="btn" onclick="changeMonth(-1)">← Previous</button>
+                <div class="month-title" id="monthTitle">{{ current_month.strftime('%B %Y') }}</div>
+                <button class="btn" onclick="changeMonth(1)">Next →</button>
+            </div>
+            
+            <div class="calendar-grid">
+                <div class="calendar-header">Sun</div>
+                <div class="calendar-header">Mon</div>
+                <div class="calendar-header">Tue</div>
+                <div class="calendar-header">Wed</div>
+                <div class="calendar-header">Thu</div>
+                <div class="calendar-header">Fri</div>
+                <div class="calendar-header">Sat</div>
+                
+                <!-- Calendar days will be populated by JavaScript -->
+                {% for week in calendar_weeks %}
+                    {% for day in week %}
+                        {% set is_saturday = day.weekday() == 5 %}
+                        {% set availability_record = availability_map.get(day.isoformat()) %}
+                        {% set is_unavailable_cnt = availability_record and not availability_record.available_for_cnt %}
+                        {% set is_unavailable_bac = availability_record and not availability_record.available_for_bac %}
+                        {% set is_unavailable = is_unavailable_cnt or is_unavailable_bac %}
+                        {% set is_past = day < today %}
+                        {% set is_current_month = day.month == current_month.month %}
+                        
+                        <div class="calendar-day 
+                                    {% if is_saturday %}saturday{% endif %}
+                                    {% if is_unavailable %}unavailable{% endif %}
+                                    {% if is_past %}past{% endif %}
+                                    {% if not is_current_month %}other-month{% endif %}"
+                             data-date="{{ day.isoformat() }}"
+                             {% if availability_record %}
+                                data-unavailable-cnt="{{ 1 if is_unavailable_cnt else 0 }}"
+                                data-unavailable-bac="{{ 1 if is_unavailable_bac else 0 }}"
+                                data-notes="{{ availability_record.notes or '' }}"
+                             {% endif %}
+                             {% if not is_past %}onclick="toggleAvailability('{{ day.isoformat() }}')"{% endif %}>
+                            <div class="day-number">{{ day.day }}</div>
+                            {% if is_unavailable %}
+                                <div class="availability-notes" style="font-size: 11px; opacity: 0.7;">
+                                    {% if is_unavailable_cnt %}<div>⬤ CnT</div>{% endif %}
+                                    {% if is_unavailable_bac %}<div>⬤ BAC</div>{% endif %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                {% endfor %}
+            </div>
+        </div>
+        
+        <!-- Quick Entry Form -->
+        <div class="card">
+            <div class="card-title">Quick Entry</div>
+            
+            <div class="availability-form">
+                <form method="POST">
+                    <div class="form-group">
+                        <label for="date">Date</label>
+                        <input type="date" id="date" name="date" required min="{{ today.isoformat() }}">
+                    </div>
+                    <div class="form-group">
+                        <label for="notes">Notes (optional)</label>
+                        <textarea id="notes" name="notes" rows="3" placeholder="Reason for unavailability..."></textarea>
+                    </div>
+                    <div class="checkbox-group" style="margin-bottom: 12px;">
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="unavailable_cnt" name="unavailable_cnt" checked>
+                            <label for="unavailable_cnt">Unavailable for Come & Try (CNT)</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="unavailable_bac" name="unavailable_bac" checked>
+                            <label for="unavailable_bac">Unavailable for Basic Archery Course (BAC)</label>
+                        </div>
+                    </div>
+                    {% if allow_coach_selection %}
+                        <input type="hidden" id="selectedCoachInput" name="coach_id" value="{{ selected_coach.id }}">
+                    {% endif %}
+                    <button type="submit" class="btn btn-danger">Mark Unavailable</button>
+                </form>
+            </div>
+            
+            <!-- Current Unavailability List -->
+            <div class="card-title">Current Unavailability</div>
+            <div class="availability-list">
+                {% if unavailability_records %}
+                    {% for record in unavailability_records %}
+                        <div class="availability-item">
+                            <div>
+                                <div class="availability-date">{{ record.date.strftime('%A, %B %d, %Y') }}</div>
+                                {% set program_labels = [] %}
+                                {% if not record.available_for_cnt %}
+                                    {% set _ = program_labels.append('Come & Try (CNT)') %}
+                                {% endif %}
+                                {% if not record.available_for_bac %}
+                                    {% set _ = program_labels.append('Basic Archery Course (BAC)') %}
+                                {% endif %}
+                                <div class="availability-notes">Unavailable for: {{ program_labels|join(', ') }}</div>
+                                {% if record.notes %}
+                                    <div class="availability-notes">{{ record.notes }}</div>
+                                {% endif %}
+                            </div>
+                            <form method="POST" action="{{ url_for('remove_unavailability') }}" style="display: inline;">
+                                <input type="hidden" name="date" value="{{ record.date.isoformat() }}">
+                                {% if allow_coach_selection %}
+                                    <input type="hidden" name="coach_id" value="{{ selected_coach.id }}">
+                                {% endif %}
+                                <button type="submit" class="btn btn-success" style="padding: 6px 12px; font-size: 12px;">
+                                    Mark Available
+                                </button>
+                            </form>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <p style="opacity: 0.7; text-align: center; padding: 20px;">
+                        No unavailability marked. You're available for all future dates.
+                    </p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const coachSelector = document.getElementById('coachSelector');
+    const selectedCoachInput = document.getElementById('selectedCoachInput');
+    const cntCheckbox = document.getElementById('unavailable_cnt');
+    const bacCheckbox = document.getElementById('unavailable_bac');
+
+    function getSelectedCoachId() {
+        if (coachSelector) {
+            return coachSelector.value;
+        }
+        return '';
+    }
+
+    if (coachSelector) {
+        coachSelector.addEventListener('change', function() {
+            const params = new URLSearchParams(window.location.search);
+            params.set('coach_id', this.value);
+            if (selectedCoachInput) {
+                selectedCoachInput.value = this.value;
+            }
+            window.location.search = params.toString();
+        });
+    }
+
+    function toggleAvailability(dateStr) {
+        const dayElement = document.querySelector(`[data-date="${dateStr}"]`);
+        
+        if (dayElement.classList.contains('past')) {
+            return;
+        }
+
+        // Fill the form with the clicked date
+        document.getElementById('date').value = dateStr;
+        if (selectedCoachInput) {
+            selectedCoachInput.value = getSelectedCoachId();
+        }
+
+        if (cntCheckbox) {
+            if (dayElement.dataset.unavailableCnt === '1') {
+                cntCheckbox.checked = true;
+            } else if (dayElement.dataset.unavailableCnt === '0') {
+                cntCheckbox.checked = false;
+            } else {
+                cntCheckbox.checked = true;
+            }
+        }
+
+        if (bacCheckbox) {
+            if (dayElement.dataset.unavailableBac === '1') {
+                bacCheckbox.checked = true;
+            } else if (dayElement.dataset.unavailableBac === '0') {
+                bacCheckbox.checked = false;
+            } else {
+                bacCheckbox.checked = true;
+            }
+        }
+
+        const notesField = document.getElementById('notes');
+        if (notesField) {
+            notesField.value = dayElement.dataset.notes || '';
+        }
+
+        if (dayElement.classList.contains('unavailable')) {
+            // If already unavailable, remove it
+            const params = new URLSearchParams();
+            params.append('date', dateStr);
+            const coachId = getSelectedCoachId();
+            if (coachId) {
+                params.append('coach_id', coachId);
+            }
+
+            fetch('{{ url_for("remove_unavailability") }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: params.toString()
+            }).then(response => {
+                if (response.ok) {
+                    location.reload();
+                }
+            });
+        } else {
+            // Focus on the form for adding notes
+            document.getElementById('notes').focus();
+        }
+    }
+    
+    let currentMonthOffset = 0;
+    
+    function changeMonth(direction) {
+        currentMonthOffset += direction;
+        
+        // Reload the page with the new month offset
+        const params = new URLSearchParams(window.location.search);
+        params.set('month_offset', currentMonthOffset);
+        const coachId = getSelectedCoachId();
+        if (coachId) {
+            params.set('coach_id', coachId);
+        }
+        window.location.search = params.toString();
+    }
+</script>
+{% endblock %}

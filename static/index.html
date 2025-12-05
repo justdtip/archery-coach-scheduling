@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Frankston Archery Club - Scheduling Portal</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --deep-ocean: #0a1929;
+            --morning-sky: #1e4d8b;
+            --dawn-light: #3d7edb;
+            --mist: rgba(255, 255, 255, 0.1);
+            --gold: #ffd700;
+            --success: #4caf50;
+            --warning: #ff9800;
+            --danger: #f44336;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, var(--deep-ocean) 0%, var(--morning-sky) 100%);
+            min-height: 100vh;
+            color: white;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+        
+        header {
+            margin-bottom: 40px;
+        }
+        
+        h1 {
+            font-size: 36px;
+            font-weight: 300;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+        
+        .greeting {
+            font-size: 18px;
+            opacity: 0.9;
+            margin-bottom: 8px;
+        }
+        
+        .coordinator-insight {
+            font-size: 14px;
+            opacity: 0.7;
+        }
+        
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+        
+        .card {
+            background: var(--mist);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            padding: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .card-title {
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            opacity: 0.7;
+            margin-bottom: 16px;
+        }
+        
+        /* Coaching Constellation */
+        .constellation-container {
+            position: relative;
+            height: 350px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        .coach-node {
+            position: absolute;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            z-index: 2;
+        }
+        
+        .coach-node.level-3 {
+            background: linear-gradient(135deg, var(--gold), #ffed4e);
+            color: var(--deep-ocean);
+        }
+        
+        .coach-node.level-2 {
+            background: linear-gradient(135deg, var(--dawn-light), #5e9eff);
+        }
+        
+        .coach-node.level-1 {
+            background: linear-gradient(135deg, #8b9dc3, #b8c6db);
+        }
+        
+        .coach-node.level-0 {
+            background: linear-gradient(135deg, #d4a5a5, #ffcece);
+            color: var(--deep-ocean);
+        }
+        
+        .coach-node:hover {
+            transform: scale(1.15);
+            z-index: 10;
+        }
+        
+        .connection-line {
+            position: absolute;
+            background: var(--dawn-light);
+            opacity: 0.2;
+            z-index: 1;
+            transform-origin: left center;
+        }
+        
+        .connection-line.strong {
+            opacity: 0.4;
+            background: var(--gold);
+        }
+        
+        /* Schedule Health */
+        .health-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-top: 16px;
+        }
+        
+        .health-item {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 16px;
+            border-radius: 8px;
+        }
+        
+        .program-label {
+            font-size: 12px;
+            text-transform: uppercase;
+            opacity: 0.7;
+            margin-bottom: 8px;
+        }
+        
+        .coverage-bar {
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 8px 0;
+        }
+        
+        .coverage-fill {
+            height: 100%;
+            background: var(--success);
+            transition: width 0.3s ease;
+        }
+        
+        .coverage-fill.warning {
+            background: var(--warning);
+        }
+        
+        .coverage-fill.danger {
+            background: var(--danger);
+        }
+        
+        .coverage-text {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        
+        .health-issues {
+            margin-top: 8px;
+        }
+        
+        .issue {
+            font-size: 12px;
+            padding: 4px 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            margin: 4px 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .issue-icon {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        
+        .issue.high .issue-icon {
+            background: var(--danger);
+        }
+        
+        .issue.medium .issue-icon {
+            background: var(--warning);
+        }
+        
+        .issue.info .issue-icon {
+            background: var(--dawn-light);
+        }
+        
+        /* Weekly Schedule */
+        .schedule-week {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        
+        .week-nav {
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        
+        .week-nav:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        
+        .week-date {
+            font-size: 18px;
+            min-width: 200px;
+            text-align: center;
+        }
+        
+        .schedule-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+        
+        .program-schedule {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 20px;
+            border-radius: 8px;
+        }
+        
+        .program-header {
+            font-size: 16px;
+            font-weight: 500;
+            margin-bottom: 16px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .coach-list {
+            list-style: none;
+        }
+        
+        .coach-item {
+            padding: 8px 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .coach-badge {
+            font-size: 10px;
+            padding: 2px 6px;
+            border-radius: 3px;
+            background: rgba(255, 255, 255, 0.2);
+        }
+        
+        .coach-badge.lead {
+            background: var(--gold);
+            color: var(--deep-ocean);
+        }
+        
+        .coach-badge.backup {
+            background: rgba(255, 255, 255, 0.1);
+            opacity: 0.7;
+        }
+        
+        /* Milestones */
+        .milestone-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        
+        .milestone-badge {
+            background: var(--gold);
+            color: var(--deep-ocean);
+            padding: 6px 12px;
+            border-radius: 16px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        
+        /* Stats */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 16px;
+            margin-top: 16px;
+        }
+        
+        .stat-item {
+            text-align: center;
+            padding: 16px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+        }
+        
+        .stat-number {
+            font-size: 32px;
+            font-weight: 300;
+            margin-bottom: 4px;
+        }
+        
+        .stat-label {
+            font-size: 12px;
+            opacity: 0.7;
+            text-transform: uppercase;
+        }
+        
+        /* Login Form */
+        .login-container {
+            max-width: 400px;
+            margin: 100px auto;
+            padding: 32px;
+            background: var(--mist);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            font-size: 14px;
+            margin-bottom: 8px;
+            opacity: 0.9;
+        }
+        
+        input[type="email"],
+        input[type="password"] {
+            width: 100%;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+            color: white;
+            font-size: 16px;
+        }
+        
+        input[type="email"]:focus,
+        input[type="password"]:focus {
+            outline: none;
+            border-color: var(--dawn-light);
+            background: rgba(255, 255, 255, 0.15);
+        }
+        
+        .btn {
+            background: var(--dawn-light);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background 0.2s;
+        }
+        
+        .btn:hover {
+            background: #5e9eff;
+        }
+        
+        .btn-logout {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 8px 16px;
+            font-size: 14px;
+        }
+        
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Screen -->
+    <div id="loginScreen" class="login-container">
+        <h1>Frankston Archery Club</h1>
+        <p style="margin-bottom: 24px; opacity: 0.8;">Scheduling Portal</p>
+        <form id="loginForm">
+            <div class="form-group">
+                <label for="email">Email</label>
+                <input type="email" id="email" required>
+            </div>
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" required>
+            </div>
+            <button type="submit" class="btn">Sign In</button>
+        </form>
+    </div>
+
+    <!-- Main Dashboard -->
+    <div id="mainDashboard" class="container hidden">
+        <header>
+            <div style="display: flex; justify-content: space-between; align-items: start;">
+                <div>
+                    <h1>Frankston Archery Club</h1>
+                    <div class="greeting" id="greeting">Good morning</div>
+                    <div class="coordinator-insight" id="coordinatorInsight"></div>
+                </div>
+                <button onclick="logout()" class="btn btn-logout">Sign Out</button>
+            </div>
+        </header>
+
+        <div class="dashboard-grid">
+            <!-- Coaching Network -->
+            <div class="card">
+                <div class="card-title">Coaching Network</div>
+                <div class="constellation-container" id="coachingNetwork"></div>
+                <p style="margin-top: 12px; font-size: 14px; opacity: 0.7;">
+                    Lines show coaches who have worked together. Thicker lines indicate more sessions.
+                </p>
+            </div>
+
+            <!-- Schedule Health (Coordinator Only) -->
+            <div class="card" id="scheduleHealthCard" style="display: none;">
+                <div class="card-title">Schedule Health</div>
+                <div class="health-grid" id="healthGrid">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+
+            <!-- Milestones -->
+            <div class="card">
+                <div class="card-title">Recent Milestones</div>
+                <div class="milestone-list" id="milestones">
+                    <!-- Will be populated with actual data -->
+                    <div class="milestone-badge">🎯 100 Sessions Total</div>
+                    <div class="milestone-badge">⭐ 3 New Coaches</div>
+                    <div class="milestone-badge">🏹 12 Programs Running</div>
+                </div>
+            </div>
+
+            <!-- Statistics -->
+            <div class="card">
+                <div class="card-title">Club Statistics</div>
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="stat-number" id="statCoaches">0</div>
+                        <div class="stat-label">Active Coaches</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number" id="statPrograms">0</div>
+                        <div class="stat-label">Programs</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number" id="statSessions">0</div>
+                        <div class="stat-label">This Month</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Weekly Schedule View -->
+        <div class="card">
+            <div class="card-title">Weekly Schedule</div>
+            <div class="schedule-week">
+                <button class="week-nav" onclick="changeWeek(-1)">← Previous</button>
+                <div class="week-date" id="weekDate">Saturday, Jan 1</div>
+                <button class="week-nav" onclick="changeWeek(1)">Next →</button>
+            </div>
+            <div class="schedule-grid" id="scheduleGrid">
+                <!-- Populated dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentUser = null;
+        let currentWeekOffset = 0;
+        
+        // Login handling
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            
+            try {
+                const response = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({email, password})
+                });
+                
+                if (response.ok) {
+                    currentUser = await response.json();
+                    showDashboard();
+                } else {
+                    alert('Invalid credentials');
+                }
+            } catch (error) {
+                alert('Connection error');
+            }
+        });
+        
+        async function showDashboard() {
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('mainDashboard').classList.remove('hidden');
+            
+            // Load greeting
+            const greetingResponse = await fetch('/api/greeting');
+            if (greetingResponse.ok) {
+                const greetingData = await greetingResponse.json();
+                document.getElementById('greeting').textContent = greetingData.greeting;
+                
+                if (greetingData.role === 'coordinator' && greetingData.insight) {
+                    document.getElementById('coordinatorInsight').textContent = greetingData.insight;
+                    document.getElementById('scheduleHealthCard').style.display = 'block';
+                }
+            }
+            
+            // Load all dashboard data
+            loadCoachingNetwork();
+            loadWeeklySchedule();
+            loadStatistics();
+        }
+        
+        async function loadCoachingNetwork() {
+            const response = await fetch('/api/coaching-relationships');
+            if (!response.ok) return;
+            
+            const data = await response.json();
+            const container = document.getElementById('coachingNetwork');
+            container.innerHTML = '';
+            
+            // Position nodes in a circle
+            const centerX = 175;
+            const centerY = 175;
+            const radius = 120;
+            
+            const nodePositions = {};
+            data.nodes.forEach((node, i) => {
+                const angle = (i / data.nodes.length) * 2 * Math.PI;
+                const x = centerX + radius * Math.cos(angle);
+                const y = centerY + radius * Math.sin(angle);
+                nodePositions[node.id] = {x, y, node};
+            });
+            
+            // Draw connections
+            data.edges.forEach(edge => {
+                const from = nodePositions[edge.from];
+                const to = nodePositions[edge.to];
+                if (!from || !to) return;
+                
+                const line = document.createElement('div');
+                line.className = 'connection-line';
+                
+                const dx = to.x - from.x;
+                const dy = to.y - from.y;
+                const length = Math.sqrt(dx * dx + dy * dy);
+                const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+                
+                line.style.width = length + 'px';
+                line.style.height = Math.min(edge.weight, 10) + 'px';
+                line.style.left = from.x + 24 + 'px';
+                line.style.top = from.y + 24 + 'px';
+                line.style.transform = `rotate(${angle}deg)`;
+                
+                if (edge.weight > 5) {
+                    line.classList.add('strong');
+                }
+                
+                container.appendChild(line);
+            });
+            
+            // Draw nodes
+            Object.values(nodePositions).forEach(pos => {
+                const nodeEl = document.createElement('div');
+                nodeEl.className = `coach-node level-${pos.node.level}`;
+                nodeEl.textContent = pos.node.name.split(' ').map(n => n[0]).join('');
+                nodeEl.style.left = pos.x + 'px';
+                nodeEl.style.top = pos.y + 'px';
+                nodeEl.title = pos.node.name;
+                
+                container.appendChild(nodeEl);
+            });
+        }
+        
+        async function loadWeeklySchedule() {
+            const today = new Date();
+            const targetDate = new Date(today);
+            targetDate.setDate(today.getDate() + (currentWeekOffset * 7));
+            
+            // Find Saturday
+            const day = targetDate.getDay();
+            const diff = 6 - day;
+            targetDate.setDate(targetDate.getDate() + diff);
+            
+            const dateStr = targetDate.toISOString().split('T')[0];
+            document.getElementById('weekDate').textContent = 
+                targetDate.toLocaleDateString('en-AU', {weekday: 'long', month: 'short', day: 'numeric'});
+            
+            const response = await fetch(`/api/weekly-schedule/${dateStr}`);
+            if (!response.ok) return;
+            
+            const data = await response.json();
+            const grid = document.getElementById('scheduleGrid');
+            grid.innerHTML = '';
+            
+            // CNT Program
+            const cntDiv = document.createElement('div');
+            cntDiv.className = 'program-schedule';
+            cntDiv.innerHTML = `
+                <div class="program-header">Come and Try (9:00-10:30 AM)</div>
+                <ul class="coach-list">
+                    ${data.cnt.map(s => `
+                        <li class="coach-item">
+                            ${s.coach_name} (L${s.coach_level})
+                            ${s.is_lead ? '<span class="coach-badge lead">Lead</span>' : ''}
+                            ${s.is_backup ? '<span class="coach-badge backup">Backup</span>' : ''}
+                        </li>
+                    `).join('')}
+                </ul>
+            `;
+            
+            // BAC Program
+            const bacDiv = document.createElement('div');
+            bacDiv.className = 'program-schedule';
+            bacDiv.innerHTML = `
+                <div class="program-header">Basic Archery Course (11:00-12:30 PM)</div>
+                <ul class="coach-list">
+                    ${data.bac.map(s => `
+                        <li class="coach-item">
+                            ${s.coach_name} (L${s.coach_level})
+                            ${s.is_lead ? '<span class="coach-badge lead">Lead</span>' : ''}
+                            ${s.is_backup ? '<span class="coach-badge backup">Backup</span>' : ''}
+                        </li>
+                    `).join('')}
+                </ul>
+            `;
+            
+            grid.appendChild(cntDiv);
+            grid.appendChild(bacDiv);
+            
+            // Load health metrics if coordinator
+            if (currentUser && currentUser.role === 'coordinator' && data.health) {
+                displayHealthMetrics(data.health);
+            } else if (currentUser && currentUser.role === 'coordinator') {
+                // Fetch health separately
+                const healthResponse = await fetch(`/api/schedule-health/${dateStr}`);
+                if (healthResponse.ok) {
+                    const health = await healthResponse.json();
+                    displayHealthMetrics(health);
+                }
+            }
+        }
+        
+        function displayHealthMetrics(health) {
+            const grid = document.getElementById('healthGrid');
+            grid.innerHTML = '';
+            
+            ['cnt', 'bac'].forEach(programType => {
+                const data = health[programType];
+                const div = document.createElement('div');
+                div.className = 'health-item';
+                
+                const coverageClass = data.coverage >= 100 ? '' : 
+                                     data.coverage >= 75 ? 'warning' : 'danger';
+                
+                div.innerHTML = `
+                    <div class="program-label">${programType === 'cnt' ? 'Come and Try' : 'Basic Archery'}</div>
+                    <div class="coverage-text">Coverage: ${Math.round(data.coverage)}%</div>
+                    <div class="coverage-bar">
+                        <div class="coverage-fill ${coverageClass}" style="width: ${data.coverage}%"></div>
+                    </div>
+                    <div class="health-issues">
+                        ${data.issues.map(issue => `
+                            <div class="issue ${issue.severity}">
+                                <span class="issue-icon"></span>
+                                ${issue.message}
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+                
+                grid.appendChild(div);
+            });
+        }
+        
+        async function loadStatistics() {
+            // Get coach count
+            const coachResponse = await fetch('/api/coaches');
+            if (coachResponse.ok) {
+                const coaches = await coachResponse.json();
+                const activeCoaches = coaches.filter(c => c.level !== 99).length;
+                document.getElementById('statCoaches').textContent = activeCoaches;
+            }
+            
+            // Get program count
+            const programResponse = await fetch('/api/programs');
+            if (programResponse.ok) {
+                const programs = await programResponse.json();
+                document.getElementById('statPrograms').textContent = programs.length;
+                
+                // Count sessions this month
+                const thisMonth = new Date().getMonth();
+                const sessionsThisMonth = programs.filter(p => {
+                    const date = new Date(p.start_date);
+                    return date.getMonth() === thisMonth;
+                }).length * 2; // CNT + BAC
+                
+                document.getElementById('statSessions').textContent = sessionsThisMonth;
+            }
+        }
+        
+        function changeWeek(direction) {
+            currentWeekOffset += direction;
+            loadWeeklySchedule();
+        }
+        
+        async function logout() {
+            await fetch('/api/logout', {method: 'POST'});
+            currentUser = null;
+            currentWeekOffset = 0;
+            document.getElementById('loginScreen').classList.remove('hidden');
+            document.getElementById('mainDashboard').classList.add('hidden');
+            document.getElementById('email').value = '';
+            document.getElementById('password').value = '';
+        }
+        
+        // Check if already logged in
+        window.addEventListener('load', async () => {
+            const response = await fetch('/api/current-user');
+            if (response.ok) {
+                currentUser = await response.json();
+                showDashboard();
+            }
+        });
+    </script>
+</body>
+</html>

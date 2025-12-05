@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+
+{% block extra_css %}
+<style>
+    .dashboard-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+        gap: 24px;
+        margin-bottom: 32px;
+    }
+    
+    /* Stats */
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 16px;
+        margin-top: 16px;
+    }
+    
+    .stat-item {
+        text-align: center;
+        padding: 16px;
+        background: rgba(0, 0, 0, 0.2);
+        border-radius: 8px;
+    }
+    
+    .stat-number {
+        font-size: 32px;
+        font-weight: 300;
+        margin-bottom: 4px;
+    }
+    
+    .stat-label {
+        font-size: 12px;
+        opacity: 0.7;
+        text-transform: uppercase;
+    }
+    
+    /* Quick Actions */
+    .quick-actions {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 16px;
+        margin-top: 16px;
+    }
+    
+    .quick-action {
+        background: rgba(0, 0, 0, 0.2);
+        padding: 16px;
+        border-radius: 8px;
+        text-align: center;
+    }
+    
+    .quick-action h3 {
+        margin-bottom: 8px;
+        font-size: 16px;
+    }
+    
+    .quick-action p {
+        opacity: 0.7;
+        font-size: 14px;
+        margin-bottom: 16px;
+    }
+    
+    /* Milestones */
+    .milestone-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    
+    .milestone-badge {
+        background: var(--gold);
+        color: var(--deep-ocean);
+        padding: 6px 12px;
+        border-radius: 16px;
+        font-size: 14px;
+        font-weight: 500;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <header>
+        <div class="flex justify-between">
+            <div>
+                <h1>Frankston Archery Club</h1>
+                {% if greeting %}
+                    <div class="greeting">{{ greeting }}</div>
+                {% endif %}
+                {% if coordinator_insight %}
+                    <div class="coordinator-insight">{{ coordinator_insight }}</div>
+                {% endif %}
+            </div>
+            <div class="flex">
+                {% if current_user.is_coordinator() or current_user.is_admin() %}
+                    <div class="nav">
+                        <a href="{{ url_for('dashboard') }}" class="active">Dashboard</a>
+                        <a href="{{ url_for('coaches_page') }}">Coaches</a>
+                        <a href="{{ url_for('availability_page') }}">Availability</a>
+                        <a href="{{ url_for('generate_schedules') }}">Generate Schedules</a>
+                        <a href="{{ url_for('schedule_calendar') }}">Schedule Calendar</a>
+                        {% if current_user.is_admin() %}
+                            <a href="{{ url_for('admin_tools') }}">Admin Tools</a>
+                        {% endif %}
+                    </div>
+                {% else %}
+                    <div class="nav">
+                        <a href="{{ url_for('dashboard') }}" class="active">Dashboard</a>
+                        <a href="{{ url_for('availability_page') }}">My Availability</a>
+                    </div>
+                {% endif %}
+                <form method="POST" action="{{ url_for('logout') }}" style="display: inline;">
+                    <button type="submit" class="btn btn-logout">Sign Out</button>
+                </form>
+            </div>
+        </div>
+    </header>
+
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            {% for message in messages %}
+                <div class="message success">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="dashboard-grid">
+        <!-- Quick Actions -->
+        <div class="card">
+            <div class="card-title">Quick Actions</div>
+            <div class="quick-actions">
+                {% if current_user.is_coordinator() or current_user.is_admin() %}
+                    <div class="quick-action">
+                        <h3>📋 Manage Coaches</h3>
+                        <p>Add, edit, and manage coach profiles</p>
+                        <a href="{{ url_for('coaches_page') }}" class="btn">Manage Coaches</a>
+                    </div>
+                    <div class="quick-action">
+                        <h3>🗓️ Generate Schedules</h3>
+                        <p>Create schedules for the next 3 months</p>
+                        <a href="{{ url_for('generate_schedules') }}" class="btn">Generate</a>
+                    </div>
+                    {% if current_user.is_admin() %}
+                    <div class="quick-action">
+                        <h3>🧹 Purge & Regenerate</h3>
+                        <p>Clear existing schedules and regenerate the next three months.</p>
+                        <a href="{{ url_for('admin_tools') }}" class="btn">Admin Tools</a>
+                    </div>
+                    {% endif %}
+                {% endif %}
+                <div class="quick-action">
+                    <h3>📅 My Availability</h3>
+                    <p>Mark dates when you're unavailable</p>
+                    <a href="{{ url_for('availability_page') }}" class="btn">Set Availability</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistics -->
+        <div class="card">
+            <div class="card-title">Club Statistics</div>
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <div class="stat-number">{{ stats.coaches }}</div>
+                    <div class="stat-label">Active Coaches</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number">{{ stats.programs }}</div>
+                    <div class="stat-label">Programs</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number">{{ stats.schedules }}</div>
+                    <div class="stat-label">Upcoming Sessions</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- My Upcoming Schedule -->
+    <div class="card">
+        <div class="card-title">My Upcoming Schedule</div>
+        {% if upcoming_schedules %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Program</th>
+                        <th>Role</th>
+                        <th>Participants</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for schedule in upcoming_schedules %}
+                        <tr>
+                            <td>{{ schedule.date.strftime('%A, %B %d') }}</td>
+                            <td>{{ schedule.program.type }}</td>
+                            <td>
+                                {% if schedule.is_lead %}
+                                    <span style="color: var(--gold)">Lead Coach</span>
+                                {% elif schedule.is_backup %}
+                                    <span style="opacity: 0.7">Backup</span>
+                                {% else %}
+                                    Assistant
+                                {% endif %}
+                            </td>
+                            <td>{{ schedule.program.participant_count }}</td>
+                            <td>{{ schedule.status.title() }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p style="opacity: 0.7; text-align: center; padding: 20px;">
+                No upcoming schedules. Check back after schedule generation.
+            </p>
+        {% endif %}
+    </div>
+
+    {% if current_user.role == 'coordinator' %}
+    <!-- Recent Activity (Coordinator Only) -->
+    <div class="card">
+        <div class="card-title">Recent Activity</div>
+        {% if recent_activity %}
+            <ul style="list-style: none;">
+                {% for activity in recent_activity %}
+                    <li style="padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                        <strong>{{ activity.coach_name }}</strong> {{ activity.action }}
+                        <span style="opacity: 0.7; font-size: 12px; float: right;">{{ activity.created_at.strftime('%m/%d %H:%M') }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p style="opacity: 0.7; text-align: center; padding: 20px;">
+                No recent activity to display.
+            </p>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

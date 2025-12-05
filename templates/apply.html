@@ -1,0 +1,258 @@
+{% extends "base.html" %}
+
+{% block title %}Apply to be a Coach - Frankston Archery Club{% endblock %}
+
+{% block extra_css %}
+<style>
+    .application-container {
+        max-width: 800px;
+        margin: 40px auto;
+        padding: 32px;
+        background: var(--mist);
+        backdrop-filter: blur(10px);
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    
+    .section {
+        margin-bottom: 32px;
+    }
+    
+    .section-title {
+        font-size: 18px;
+        font-weight: 500;
+        margin-bottom: 16px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--gold);
+    }
+    
+    .form-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+    }
+    
+    .form-grid-full {
+        grid-column: 1 / -1;
+    }
+    
+    .requirements {
+        background: rgba(0, 0, 0, 0.2);
+        padding: 20px;
+        border-radius: 8px;
+        margin-bottom: 24px;
+    }
+    
+    .requirements h3 {
+        color: var(--gold);
+        margin-bottom: 12px;
+    }
+    
+    .requirements ul {
+        list-style: none;
+        padding-left: 0;
+    }
+    
+    .requirements li {
+        padding: 4px 0;
+        position: relative;
+        padding-left: 20px;
+    }
+    
+    .requirements li:before {
+        content: "→";
+        position: absolute;
+        left: 0;
+        color: var(--dawn-light);
+    }
+    
+    .char-count {
+        text-align: right;
+        font-size: 12px;
+        opacity: 0.7;
+        margin-top: 4px;
+    }
+    
+    .success-message {
+        background: rgba(76, 175, 80, 0.1);
+        border: 1px solid var(--success);
+        border-radius: 8px;
+        padding: 20px;
+        text-align: center;
+        margin-bottom: 24px;
+    }
+    
+    .success-message h2 {
+        color: var(--success);
+        margin-bottom: 8px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="application-container">
+    {% if success %}
+        <div class="success-message">
+            <h2>✅ Application Submitted Successfully!</h2>
+            <p>Thank you for your interest in becoming a coach at Frankston Archery Club.</p>
+            <p>Your application has been received and will be reviewed by our coaching coordinators.</p>
+            <p>You'll receive an email notification once your application has been processed.</p>
+            <br>
+            <a href="{{ url_for('login') }}" class="btn">Return to Login</a>
+        </div>
+    {% else %}
+        <h1>Coach Application</h1>
+        <p style="margin-bottom: 24px; opacity: 0.8;">Join our team of dedicated archery coaches and help others discover the joy of archery.</p>
+        
+        <div class="requirements">
+            <h3>What We're Looking For</h3>
+            <ul>
+                <li>Passion for archery and helping others learn</li>
+                <li>Commitment to safety and proper technique</li>
+                <li>Willingness to complete coaching certification</li>
+                <li>Weekend availability for coaching sessions</li>
+                <li>Positive attitude and good communication skills</li>
+            </ul>
+        </div>
+
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="message error">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+        <form method="POST">
+            <div class="section">
+                <div class="section-title">Personal Information</div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="first_name">First Name *</label>
+                        <input type="text" id="first_name" name="first_name" required 
+                               value="{{ request.form.get('first_name', '') }}">
+                    </div>
+                    <div class="form-group">
+                        <label for="last_name">Last Name *</label>
+                        <input type="text" id="last_name" name="last_name" required
+                               value="{{ request.form.get('last_name', '') }}">
+                    </div>
+                </div>
+                
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="email">Email Address *</label>
+                        <input type="email" id="email" name="email" required
+                               value="{{ request.form.get('email', '') }}">
+                    </div>
+                    <div class="form-group">
+                        <label for="phone">Phone Number</label>
+                        <input type="tel" id="phone" name="phone"
+                               value="{{ request.form.get('phone', '') }}">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="date_of_birth">Date of Birth</label>
+                    <input type="date" id="date_of_birth" name="date_of_birth"
+                           value="{{ request.form.get('date_of_birth', '') }}">
+                </div>
+            </div>
+            
+            <div class="section">
+                <div class="section-title">Archery Background</div>
+                <div class="form-group">
+                    <label for="archery_experience">Describe your archery experience *</label>
+                    <textarea id="archery_experience" name="archery_experience" rows="4" required
+                              placeholder="Tell us about your archery journey - how long you've been practicing, disciplines you've tried, competitions you've participated in, etc."
+                              maxlength="1000">{{ request.form.get('archery_experience', '') }}</textarea>
+                    <div class="char-count">
+                        <span id="archery_count">0</span>/1000 characters
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="coaching_experience">Previous coaching or teaching experience</label>
+                    <textarea id="coaching_experience" name="coaching_experience" rows="3"
+                              placeholder="Any previous coaching, teaching, mentoring, or leadership experience (not necessarily archery-related)"
+                              maxlength="800">{{ request.form.get('coaching_experience', '') }}</textarea>
+                    <div class="char-count">
+                        <span id="coaching_count">0</span>/800 characters
+                    </div>
+                </div>
+            </div>
+            
+            <div class="section">
+                <div class="section-title">Availability & Commitment</div>
+                <div class="form-group">
+                    <label for="availability_notes">Your typical availability *</label>
+                    <textarea id="availability_notes" name="availability_notes" rows="3" required
+                              placeholder="When are you typically available for coaching? (e.g., Saturday mornings, weekday evenings, etc.)"
+                              maxlength="500">{{ request.form.get('availability_notes', '') }}</textarea>
+                    <div class="char-count">
+                        <span id="availability_count">0</span>/500 characters
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="motivation">Why do you want to become a coach? *</label>
+                    <textarea id="motivation" name="motivation" rows="4" required
+                              placeholder="What motivates you to teach archery? What do you hope to achieve as a coach?"
+                              maxlength="1000">{{ request.form.get('motivation', '') }}</textarea>
+                    <div class="char-count">
+                        <span id="motivation_count">0</span>/1000 characters
+                    </div>
+                </div>
+            </div>
+            
+            <div class="section">
+                <div class="section-title">References</div>
+                <div class="form-group">
+                    <label for="references">References (optional)</label>
+                    <textarea id="references" name="references" rows="3"
+                              placeholder="Names and contact details of people who can speak to your character and/or archery abilities"
+                              maxlength="600">{{ request.form.get('references', '') }}</textarea>
+                    <div class="char-count">
+                        <span id="references_count">0</span>/600 characters
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flex" style="gap: 16px; justify-content: center;">
+                <button type="submit" class="btn">Submit Application</button>
+                <a href="{{ url_for('login') }}" class="btn" style="background: rgba(255,255,255,0.1);">Back to Login</a>
+            </div>
+        </form>
+    {% endif %}
+</div>
+
+<script>
+    // Character counting for textareas
+    function setupCharCounter(textareaId, counterId, maxLength) {
+        const textarea = document.getElementById(textareaId);
+        const counter = document.getElementById(counterId);
+        
+        function updateCount() {
+            const count = textarea.value.length;
+            counter.textContent = count;
+            
+            if (count > maxLength * 0.9) {
+                counter.style.color = 'var(--warning)';
+            } else {
+                counter.style.color = '';
+            }
+        }
+        
+        textarea.addEventListener('input', updateCount);
+        updateCount(); // Initial count
+    }
+    
+    // Initialize character counters
+    setupCharCounter('archery_experience', 'archery_count', 1000);
+    setupCharCounter('coaching_experience', 'coaching_count', 800);
+    setupCharCounter('availability_notes', 'availability_count', 500);
+    setupCharCounter('motivation', 'motivation_count', 1000);
+    setupCharCounter('references', 'references_count', 600);
+</script>
+{% endblock %}

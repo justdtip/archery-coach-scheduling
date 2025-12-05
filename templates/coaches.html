@@ -1,0 +1,437 @@
+{% extends "base.html" %}
+
+{% block extra_css %}
+<style>
+    .coach-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 16px;
+        margin-top: 24px;
+    }
+    
+    .coach-card {
+        background: rgba(0, 0, 0, 0.2);
+        padding: 16px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    
+    .coach-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: start;
+        margin-bottom: 12px;
+    }
+    
+    .coach-name {
+        font-size: 16px;
+        font-weight: 500;
+        margin-bottom: 4px;
+    }
+    
+    .coach-email {
+        opacity: 0.7;
+        font-size: 14px;
+    }
+    
+    .coach-level {
+        background: var(--dawn-light);
+        color: white;
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-size: 12px;
+        font-weight: 500;
+    }
+    
+    .coach-level.level-3 {
+        background: var(--gold);
+        color: var(--deep-ocean);
+    }
+    
+    .coach-level.level-2 {
+        background: var(--dawn-light);
+    }
+    
+    .coach-level.level-1 {
+        background: #8b9dc3;
+    }
+    
+    .coach-level.level-0 {
+        background: #d4a5a5;
+        color: var(--deep-ocean);
+    }
+    
+    .coach-badges {
+        display: flex;
+        gap: 8px;
+        margin: 8px 0;
+    }
+    
+    .badge {
+        background: rgba(255, 255, 255, 0.1);
+        padding: 2px 6px;
+        border-radius: 3px;
+        font-size: 11px;
+    }
+    
+    .badge.experienced {
+        background: var(--success);
+    }
+    
+    .badge.no-lead {
+        background: var(--warning);
+        color: var(--deep-ocean);
+    }
+    
+    .badge.coordinator {
+        background: var(--gold);
+        color: var(--deep-ocean);
+    }
+
+    .badge.unschedulable {
+        border: 1px solid var(--danger);
+        color: var(--danger);
+    }
+    
+    .coach-actions {
+        display: flex;
+        gap: 8px;
+        margin-top: 12px;
+    }
+    
+    .modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.8);
+        z-index: 1000;
+    }
+    
+    .modal.show {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    .modal-content {
+        background: var(--deep-ocean);
+        padding: 32px;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        max-width: 500px;
+        width: 90%;
+        max-height: 90vh;
+        overflow-y: auto;
+    }
+    
+    .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 24px;
+    }
+    
+    .modal-close {
+        background: none;
+        border: none;
+        color: white;
+        font-size: 24px;
+        cursor: pointer;
+        padding: 0;
+    }
+    
+    .form-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+    }
+    
+    .checkbox-group {
+        display: flex;
+        gap: 16px;
+        margin-top: 16px;
+    }
+    
+    .checkbox-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    
+    .checkbox-item input[type="checkbox"] {
+        width: auto;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <header>
+        <div class="flex justify-between">
+            <div>
+                <h1>Coach Management</h1>
+                <div class="greeting">Manage coach profiles and permissions</div>
+            </div>
+            <div class="nav">
+                <a href="{{ url_for('dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('coaches_page') }}" class="active">Coaches</a>
+                <a href="{{ url_for('availability_page') }}">Availability</a>
+            </div>
+        </div>
+    </header>
+
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            {% for message in messages %}
+                <div class="message success">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="flex justify-between">
+        <div class="card-title">Active Coaches ({{ coaches|length }})</div>
+        <button class="btn" onclick="showAddCoachModal()">Add New Coach</button>
+    </div>
+
+    <div class="coach-grid">
+        {% for coach in coaches %}
+            <div class="coach-card">
+                <div class="coach-header">
+                    <div>
+                        <div class="coach-name">{{ coach.name }}</div>
+                        <div class="coach-email">{{ coach.email }}</div>
+                    </div>
+                    <div class="coach-level level-{{ coach.level }}">
+                        {% if coach.level == 0 %}
+                            Trainee
+                        {% elif coach.level == 1 %}
+                            Level 1
+                        {% elif coach.level == 2 %}
+                            Level 2
+                        {% elif coach.level == 3 %}
+                            Level 3
+                        {% elif coach.level == 99 %}
+                            Non-Coach
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="coach-badges">
+                    {% if coach.is_experienced %}
+                        <span class="badge experienced">Experienced</span>
+                    {% endif %}
+                    {% if coach.prefer_not_lead %}
+                        <span class="badge no-lead">Prefers Not to Lead</span>
+                    {% endif %}
+                    {% if coach.role == 'coordinator' %}
+                        <span class="badge coordinator">Coordinator</span>
+                    {% endif %}
+                    {% if coach.do_not_schedule %}
+                        <span class="badge unschedulable">Do Not Schedule</span>
+                    {% endif %}
+                </div>
+                
+                {% if coach.phone %}
+                    <div style="opacity: 0.7; font-size: 14px; margin: 8px 0;">
+                        📞 {{ coach.phone }}
+                    </div>
+                {% endif %}
+                
+                <div class="coach-actions">
+                    <button class="btn" style="padding: 6px 12px; font-size: 12px;" 
+                            onclick="editCoach({{ coach.id }})">Edit</button>
+                    {% if coach.id != current_user.id %}
+                        <button class="btn btn-danger" style="padding: 6px 12px; font-size: 12px;" 
+                                onclick="removeCoach({{ coach.id }}, '{{ coach.name }}')">Remove</button>
+                    {% endif %}
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Add/Edit Coach Modal -->
+<div id="coachModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2 id="modalTitle">Add New Coach</h2>
+            <button class="modal-close" onclick="hideCoachModal()">&times;</button>
+        </div>
+        
+        <form id="coachForm" method="POST">
+            <input type="hidden" id="coachId" name="coach_id">
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="name">Full Name</label>
+                    <input type="text" id="name" name="name" required>
+                </div>
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email" required>
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="phone">Phone (optional)</label>
+                    <input type="text" id="phone" name="phone">
+                </div>
+                <div class="form-group">
+                    <label for="level">Coach Level</label>
+                    <select id="level" name="level" required>
+                        <option value="0">Trainee</option>
+                        <option value="1">Level 1</option>
+                        <option value="2">Level 2</option>
+                        <option value="3">Level 3</option>
+                        <option value="99">Non-Coach (Admin)</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="password">Password (leave blank to keep current)</label>
+                <input type="password" id="password" name="password">
+            </div>
+            
+            <div class="checkbox-group">
+                <div class="checkbox-item">
+                    <input type="checkbox" id="is_experienced" name="is_experienced">
+                    <label for="is_experienced">Experienced Coach</label>
+                </div>
+                <div class="checkbox-item">
+                    <input type="checkbox" id="prefer_not_lead" name="prefer_not_lead">
+                    <label for="prefer_not_lead">Prefers Not to Lead</label>
+                </div>
+            </div>
+
+            <div class="checkbox-group" style="margin-top: 12px;">
+                <div class="checkbox-item">
+                    <input type="checkbox" id="is_coordinator" name="is_coordinator">
+                    <label for="is_coordinator">Coordinator Privileges</label>
+                </div>
+                <div class="checkbox-item">
+                    <input type="checkbox" id="is_admin" name="is_admin">
+                    <label for="is_admin">Admin Access</label>
+                </div>
+                <div class="checkbox-item">
+                    <input type="checkbox" id="do_not_schedule" name="do_not_schedule">
+                    <label for="do_not_schedule">Do Not Schedule</label>
+                </div>
+            </div>
+            
+            <div class="flex" style="gap: 12px; margin-top: 24px;">
+                <button type="submit" class="btn">Save Coach</button>
+                <button type="button" class="btn" onclick="hideCoachModal()" 
+                        style="background: rgba(255,255,255,0.1);">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function showAddCoachModal() {
+        document.getElementById('modalTitle').textContent = 'Add New Coach';
+        document.getElementById('coachForm').reset();
+        document.getElementById('coachId').value = '';
+        document.getElementById('coachModal').classList.add('show');
+    }
+    
+    function hideCoachModal() {
+        document.getElementById('coachModal').classList.remove('show');
+    }
+    
+    function editCoach(coachId) {
+        const url = `{{ url_for('edit_coach', coach_id=0) }}`.replace('0', coachId);
+
+        fetch(url, {
+            method: 'GET',
+            headers: {
+                'Accept': 'application/json'
+            }
+        }).then(response => {
+            if (!response.ok) {
+                throw new Error('Unable to load coach details');
+            }
+            return response.json();
+        }).then(data => {
+            document.getElementById('modalTitle').textContent = 'Edit Coach';
+            document.getElementById('coachId').value = data.id;
+            document.getElementById('name').value = data.name || '';
+            document.getElementById('email').value = data.email || '';
+            document.getElementById('phone').value = data.phone || '';
+            document.getElementById('level').value = data.level;
+            document.getElementById('password').value = '';
+            document.getElementById('is_experienced').checked = Boolean(data.is_experienced);
+            document.getElementById('prefer_not_lead').checked = Boolean(data.prefer_not_lead);
+            document.getElementById('is_coordinator').checked = Boolean(data.is_coordinator);
+            document.getElementById('is_admin').checked = Boolean(data.is_admin);
+            document.getElementById('do_not_schedule').checked = Boolean(data.do_not_schedule);
+
+            document.getElementById('coachModal').classList.add('show');
+        }).catch(error => {
+            alert(error.message || 'Error fetching coach details');
+        });
+    }
+    
+    function removeCoach(coachId, coachName) {
+        if (confirm(`Are you sure you want to remove ${coachName}? This will also reschedule all future programs.`)) {
+            fetch(`{{ url_for('remove_coach', coach_id=0) }}`.replace('0', coachId), {
+                method: 'POST'
+            }).then(response => {
+                if (response.ok) {
+                    location.reload();
+                } else {
+                    alert('Error removing coach');
+                }
+            });
+        }
+    }
+    
+    // Close modal when clicking outside
+    document.getElementById('coachModal').addEventListener('click', function(e) {
+        if (e.target === this) {
+            hideCoachModal();
+        }
+    });
+    
+    // Handle form submission
+    document.getElementById('coachForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const formData = new FormData(this);
+        const isEdit = document.getElementById('coachId').value !== '';
+        
+        const url = isEdit ? '{{ url_for("edit_coach", coach_id=0) }}' : '{{ url_for("add_coach") }}';
+        const finalUrl = isEdit ? url.replace('0', formData.get('coach_id')) : url;
+        
+        fetch(finalUrl, {
+            method: 'POST',
+            body: formData
+        }).then(response => {
+            if (response.ok) {
+                location.reload();
+                return;
+            }
+
+            return response.json()
+                .then(data => {
+                    throw new Error(data.error || 'Error saving coach');
+                })
+                .catch(err => {
+                    if (err instanceof Error && err.message !== 'Unexpected end of JSON input') {
+                        throw err;
+                    }
+                    return response.text().then(text => {
+                        throw new Error(text || 'Error saving coach');
+                    });
+                });
+        }).catch(error => {
+            alert(error.message || 'Error saving coach');
+        });
+    });
+</script>
+{% endblock %}

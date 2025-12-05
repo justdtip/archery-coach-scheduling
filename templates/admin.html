@@ -1,0 +1,739 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Portal - Frankston Archery Club{% endblock %}
+
+{% block extra_css %}
+<style>
+    .admin-tabs {
+        display: flex;
+        gap: 4px;
+        margin-bottom: 24px;
+        background: rgba(0, 0, 0, 0.2);
+        border-radius: 8px;
+        padding: 4px;
+    }
+    
+    .tab-button {
+        background: transparent;
+        border: none;
+        color: white;
+        padding: 12px 20px;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: background 0.2s;
+        font-size: 14px;
+    }
+    
+    .tab-button:hover {
+        background: rgba(255, 255, 255, 0.1);
+    }
+    
+    .tab-button.active {
+        background: var(--dawn-light);
+    }
+    
+    .tab-content {
+        display: none;
+    }
+    
+    .tab-content.active {
+        display: block;
+    }
+    
+    .application-card {
+        background: rgba(0, 0, 0, 0.2);
+        padding: 20px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        margin-bottom: 16px;
+    }
+    
+    .application-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: start;
+        margin-bottom: 16px;
+    }
+    
+    .applicant-name {
+        font-size: 18px;
+        font-weight: 500;
+        margin-bottom: 4px;
+    }
+    
+    .application-meta {
+        display: flex;
+        gap: 16px;
+        font-size: 14px;
+        opacity: 0.7;
+    }
+    
+    .status-badge {
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-size: 12px;
+        font-weight: 500;
+    }
+    
+    .status-pending {
+        background: var(--warning);
+        color: var(--deep-ocean);
+    }
+    
+    .status-approved {
+        background: var(--success);
+    }
+    
+    .status-rejected {
+        background: var(--danger);
+    }
+    
+    .application-details {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        margin: 16px 0;
+    }
+    
+    .detail-section h4 {
+        color: var(--gold);
+        font-size: 14px;
+        margin-bottom: 8px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+    
+    .detail-content {
+        background: rgba(255, 255, 255, 0.05);
+        padding: 12px;
+        border-radius: 4px;
+        font-size: 14px;
+        line-height: 1.5;
+    }
+    
+    .application-actions {
+        display: flex;
+        gap: 8px;
+        margin-top: 16px;
+    }
+    
+    .coach-promotion-form {
+        background: rgba(0, 0, 0, 0.2);
+        padding: 20px;
+        border-radius: 8px;
+        margin-bottom: 16px;
+    }
+    
+    .role-badge {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 4px;
+        font-size: 11px;
+        margin: 2px;
+    }
+    
+    .role-coach {
+        background: rgba(255, 255, 255, 0.1);
+    }
+    
+    .role-coordinator {
+        background: var(--gold);
+        color: var(--deep-ocean);
+    }
+    
+    .role-admin {
+        background: var(--danger);
+    }
+    
+    .stats-overview {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 16px;
+        margin-bottom: 24px;
+    }
+    
+    .stat-card {
+        background: rgba(0, 0, 0, 0.2);
+        padding: 16px;
+        border-radius: 8px;
+        text-align: center;
+    }
+    
+    .stat-number {
+        font-size: 24px;
+        font-weight: 300;
+        margin-bottom: 4px;
+    }
+    
+    .stat-label {
+        font-size: 12px;
+        opacity: 0.7;
+        text-transform: uppercase;
+    }
+    
+    .modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.8);
+        z-index: 1000;
+        overflow-y: auto;
+    }
+    
+    .modal.show {
+        display: block;
+    }
+    
+    .modal-content {
+        background: var(--deep-ocean);
+        margin: 5% auto;
+        padding: 32px;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        max-width: 600px;
+        width: 90%;
+    }
+    
+    .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 24px;
+    }
+    
+    .modal-close {
+        background: none;
+        border: none;
+        color: white;
+        font-size: 24px;
+        cursor: pointer;
+        padding: 0;
+    }
+
+    .toast-container {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        z-index: 2000;
+    }
+
+    .toast {
+        min-width: 240px;
+        padding: 12px 16px;
+        border-radius: 6px;
+        background: rgba(0, 0, 0, 0.85);
+        color: #ffffff;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+        opacity: 0;
+        transform: translateX(20px);
+        transition: opacity 0.3s ease, transform 0.3s ease;
+        border-left: 4px solid var(--dawn-light);
+    }
+
+    .toast.show {
+        opacity: 1;
+        transform: translateX(0);
+    }
+
+    .toast.success {
+        border-left-color: var(--success);
+    }
+
+    .toast.error {
+        border-left-color: var(--danger);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="toast-container" id="toastContainer"></div>
+<div class="container">
+    <header>
+        <div class="flex justify-between">
+            <div>
+                <h1>Admin Portal</h1>
+                <div class="greeting">Manage applications, promotions, and access control</div>
+            </div>
+            <div class="nav">
+                <a href="{{ url_for('dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('admin_portal') }}" class="active">Admin</a>
+                <a href="{{ url_for('coaches_page') }}">Coaches</a>
+                <a href="{{ url_for('availability_page') }}">Availability</a>
+            </div>
+        </div>
+    </header>
+
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            {% for message in messages %}
+                <div class="message success">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <!-- Statistics Overview -->
+    <div class="stats-overview">
+        <div class="stat-card">
+            <div class="stat-number">{{ stats.pending_applications }}</div>
+            <div class="stat-label">Pending Applications</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">{{ stats.pending_promotions }}</div>
+            <div class="stat-label">Pending Promotions</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">{{ stats.total_coaches }}</div>
+            <div class="stat-label">Total Coaches</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">{{ stats.coordinators }}</div>
+            <div class="stat-label">Coordinators</div>
+        </div>
+    </div>
+
+    <!-- Tab Navigation -->
+    <div class="admin-tabs">
+        <button class="tab-button active" onclick="showTab('applications', event)">
+            Coach Applications
+            {% if stats.pending_applications > 0 %}
+                <span style="background: var(--danger); padding: 2px 6px; border-radius: 10px; font-size: 10px; margin-left: 4px;">
+                    {{ stats.pending_applications }}
+                </span>
+            {% endif %}
+        </button>
+        <button class="tab-button" onclick="showTab('promotions', event)">
+            Coach Promotions
+            {% if stats.pending_promotions > 0 %}
+                <span style="background: var(--danger); padding: 2px 6px; border-radius: 10px; font-size: 10px; margin-left: 4px;">
+                    {{ stats.pending_promotions }}
+                </span>
+            {% endif %}
+        </button>
+        <button class="tab-button" onclick="showTab('roles', event)">Access Control</button>
+    </div>
+
+    <!-- Applications Tab -->
+    <div id="applications" class="tab-content active">
+        <div class="card-title">Coach Applications</div>
+        
+        {% if applications %}
+            {% for app in applications %}
+                <div class="application-card">
+                    <div class="application-header">
+                        <div>
+                            <div class="applicant-name">{{ app.first_name }} {{ app.last_name }}</div>
+                            <div class="application-meta">
+                                <span>📧 {{ app.email }}</span>
+                                {% if app.phone %}
+                                    <span>📞 {{ app.phone }}</span>
+                                {% endif %}
+                                <span>📅 Applied {{ app.submitted_at.strftime('%B %d, %Y') }}</span>
+                            </div>
+                        </div>
+                        <span class="status-badge status-{{ app.status }}">{{ app.status.title() }}</span>
+                    </div>
+                    
+                    {% if app.status == 'pending' %}
+                        <div class="application-details">
+                            <div class="detail-section">
+                                <h4>Archery Experience</h4>
+                                <div class="detail-content">{{ app.archery_experience or 'Not provided' }}</div>
+                            </div>
+                            <div class="detail-section">
+                                <h4>Coaching Experience</h4>
+                                <div class="detail-content">{{ app.coaching_experience or 'None specified' }}</div>
+                            </div>
+                            <div class="detail-section">
+                                <h4>Availability</h4>
+                                <div class="detail-content">{{ app.availability_notes or 'Not specified' }}</div>
+                            </div>
+                            <div class="detail-section">
+                                <h4>Motivation</h4>
+                                <div class="detail-content">{{ app.motivation or 'Not provided' }}</div>
+                            </div>
+                        </div>
+                        
+                        <div class="application-actions">
+                            <button class="btn btn-success" onclick="reviewApplication({{ app.id }}, 'approved')">
+                                ✅ Approve as Trainee Coach
+                            </button>
+                            <button class="btn btn-danger" onclick="reviewApplication({{ app.id }}, 'rejected')">
+                                ❌ Reject Application
+                            </button>
+                            <button class="btn" onclick="showFullApplication({{ app.id }})" 
+                                    style="background: rgba(255,255,255,0.1);">
+                                👁️ View Full Details
+                            </button>
+                        </div>
+                    {% else %}
+                        <div style="opacity: 0.7; font-style: italic;">
+                            {{ app.status.title() }} by {{ app.reviewer.name if app.reviewer else 'System' }}
+                            on {{ app.reviewed_at.strftime('%B %d, %Y') if app.reviewed_at else 'Unknown date' }}
+                            {% if app.review_notes %}
+                                <br>Notes: {{ app.review_notes }}
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        {% else %}
+            <p style="text-align: center; opacity: 0.7; padding: 40px;">
+                No coach applications to review.
+            </p>
+        {% endif %}
+    </div>
+
+    <!-- Promotions Tab -->
+    <div id="promotions" class="tab-content">
+        <div class="card-title">Coach Promotions & Role Changes</div>
+        
+        <!-- Request New Promotion Form -->
+        <div class="coach-promotion-form">
+            <h3 style="margin-bottom: 16px;">Request Coach Promotion</h3>
+            <form method="POST" action="{{ url_for('request_promotion') }}">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="coach_id">Select Coach</label>
+                        <select id="coach_id" name="coach_id" required>
+                            <option value="">Choose a coach...</option>
+                            {% for coach in coaches %}
+                                <option value="{{ coach.id }}">
+                                    {{ coach.name }} (Level {{ coach.level }})
+                                    {% if coach.is_experienced %} - Experienced{% endif %}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="promotion_type">Promotion Type</label>
+                        <select id="promotion_type" name="promotion_type" required>
+                            <option value="level">Level Promotion</option>
+                            <option value="experience">Mark as Experienced</option>
+                            <option value="role">Role Change</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="reason">Reason for Promotion</label>
+                    <textarea id="reason" name="reason" rows="2" required
+                              placeholder="Explain why this promotion is deserved..."></textarea>
+                </div>
+                <button type="submit" class="btn">Submit Promotion Request</button>
+            </form>
+        </div>
+        
+        <!-- Pending Promotions -->
+        {% if promotions %}
+            {% for promotion in promotions %}
+                <div class="application-card">
+                    <div class="application-header">
+                        <div>
+                            <div class="applicant-name">{{ promotion.coach.name }}</div>
+                            <div class="application-meta">
+                                <span>Promotion: {{ promotion.promotion_type.replace('_', ' ').title() }}</span>
+                                <span>Requested by: {{ promotion.requester.name }}</span>
+                                <span>{{ promotion.requested_at.strftime('%B %d, %Y') }}</span>
+                            </div>
+                        </div>
+                        <span class="status-badge status-{{ promotion.status }}">{{ promotion.status.title() }}</span>
+                    </div>
+                    
+                    {% if promotion.status == 'pending' %}
+                        <div class="detail-content" style="margin: 16px 0;">
+                            <strong>Reason:</strong> {{ promotion.reason }}
+                        </div>
+                        <div class="application-actions">
+                            <button class="btn btn-success" onclick="approvePromotion({{ promotion.id }})">
+                                ✅ Approve Promotion
+                            </button>
+                            <button class="btn btn-danger" onclick="rejectPromotion({{ promotion.id }})">
+                                ❌ Reject Promotion
+                            </button>
+                        </div>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        {% else %}
+            <p style="text-align: center; opacity: 0.7; padding: 40px;">
+                No pending promotions to review.
+            </p>
+        {% endif %}
+    </div>
+
+    <!-- Access Control Tab -->
+    <div id="roles" class="tab-content">
+        <div class="card-title">Access Control & Role Management</div>
+        
+        <!-- Current Roles Overview -->
+        <div style="margin-bottom: 24px;">
+            {% for coach in coaches %}
+                {% if coach.can_manage_coaches() or coach.roles %}
+                    <div class="application-card">
+                        <div class="flex justify-between">
+                            <div>
+                                <div class="applicant-name">{{ coach.name }}</div>
+                                <div style="margin-top: 8px;">
+                                    <span class="role-badge role-coach">Coach (Level {{ coach.level }})</span>
+                                    {% if coach.is_coordinator() %}
+                                        <span class="role-badge role-coordinator">Coordinator</span>
+                                    {% endif %}
+                                    {% if coach.is_admin() %}
+                                        <span class="role-badge role-admin">Admin</span>
+                                    {% endif %}
+                                    {% for role in coach.get_active_roles() %}
+                                        {% if role not in ['coach'] %}
+                                            <span class="role-badge role-{{ role }}">{{ role.title() }}</span>
+                                        {% endif %}
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            {% set active_roles = coach.get_active_roles() %}
+                            {% set role_tokens = active_roles + (['coordinator'] if coach.is_coordinator() and 'coordinator' not in active_roles else []) %}
+                            <button class="btn" onclick="manageRoles({{ coach.id }}, '{{ coach.name }}', this)" 
+                                    data-roles="{{ role_tokens|join(',') }}"
+                                    style="background: rgba(255,255,255,0.1);">
+                                Manage Roles
+                            </button>
+                        </div>
+                    </div>
+                {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Role Management Modal -->
+<div id="roleModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2 id="roleModalTitle">Manage Roles</h2>
+            <button class="modal-close" onclick="hideRoleModal()">&times;</button>
+        </div>
+        
+        <form id="roleForm" method="POST" action="{{ url_for('update_roles') }}">
+            <input type="hidden" id="roleCoachId" name="coach_id">
+            
+            <div class="form-group">
+                <label>Available Roles</label>
+                <div class="checkbox-group">
+                    <div class="checkbox-item">
+                        <input type="checkbox" id="role_coordinator" name="roles" value="coordinator">
+                        <label for="role_coordinator">Coordinator (Can manage coaches and schedules)</label>
+                    </div>
+                    <div class="checkbox-item">
+                        <input type="checkbox" id="role_admin" name="roles" value="admin">
+                        <label for="role_admin">Admin (Full system access)</label>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flex" style="gap: 12px; margin-top: 24px;">
+                <button type="submit" class="btn">Update Roles</button>
+                <button type="button" class="btn" onclick="hideRoleModal()" 
+                        style="background: rgba(255,255,255,0.1);">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    const toastContainer = document.getElementById('toastContainer');
+    const roleModal = document.getElementById('roleModal');
+    const roleForm = document.getElementById('roleForm');
+    const coordinatorCheckbox = document.getElementById('role_coordinator');
+    const adminCheckbox = document.getElementById('role_admin');
+    let currentRoleButton = null;
+
+    function showToast(message, type = 'success') {
+        if (!toastContainer) {
+            return;
+        }
+
+        const toast = document.createElement('div');
+        toast.className = `toast ${type}`;
+        toast.textContent = message;
+        toastContainer.appendChild(toast);
+
+        requestAnimationFrame(() => toast.classList.add('show'));
+
+        setTimeout(() => {
+            toast.classList.remove('show');
+            setTimeout(() => toast.remove(), 300);
+        }, 4000);
+    }
+
+    function handleJsonResponse(response) {
+        return response.text().then(text => {
+            let data = {};
+            if (text) {
+                try {
+                    data = JSON.parse(text);
+                } catch (err) {
+                    throw new Error('Unexpected server response');
+                }
+            }
+
+            if (response.ok) {
+                return data;
+            }
+
+            const errorMessage = data.error || 'Request failed';
+            const error = new Error(errorMessage);
+            error.data = data;
+            throw error;
+        });
+    }
+
+    function showTab(tabName, evt) {
+        document.querySelectorAll('.tab-content').forEach(tab => {
+            tab.classList.remove('active');
+        });
+        document.querySelectorAll('.tab-button').forEach(btn => {
+            btn.classList.remove('active');
+        });
+
+        document.getElementById(tabName).classList.add('active');
+        const trigger = evt ? (evt.currentTarget || evt.target) : null;
+        if (trigger) {
+            trigger.classList.add('active');
+        }
+    }
+
+    function reviewApplication(appId, decision) {
+        if (decision === 'approved' && !confirm('Approve this application? This will create a new Trainee coach account.')) {
+            return;
+        }
+        if (decision === 'rejected' && !confirm('Reject this application? This action cannot be undone.')) {
+            return;
+        }
+
+        const notes = prompt(decision === 'rejected' ? 'Reason for rejection (optional):' : 'Approval notes (optional):') || '';
+
+        fetch('{{ url_for("review_application") }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({
+                application_id: appId,
+                decision: decision,
+                notes: notes
+            })
+        }).then(handleJsonResponse)
+        .then(data => {
+            showToast(data.message || 'Application processed.', 'success');
+            setTimeout(() => location.reload(), 900);
+        }).catch(err => {
+            showToast((err && err.message) || 'Error processing application', 'error');
+        });
+    }
+
+    function approvePromotion(promotionId) {
+        if (!confirm('Approve this promotion?')) {
+            return;
+        }
+
+        fetch('{{ url_for("approve_promotion") }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({promotion_id: promotionId, decision: 'approved'})
+        }).then(handleJsonResponse)
+        .then(data => {
+            showToast(data.message || 'Promotion approved.', 'success');
+            setTimeout(() => location.reload(), 900);
+        }).catch(err => {
+            showToast((err && err.message) || 'Error approving promotion', 'error');
+        });
+    }
+
+    function rejectPromotion(promotionId) {
+        if (!confirm('Reject this promotion?')) {
+            return;
+        }
+
+        fetch('{{ url_for("approve_promotion") }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({promotion_id: promotionId, decision: 'rejected'})
+        }).then(handleJsonResponse)
+        .then(data => {
+            showToast(data.message || 'Promotion rejected.', 'success');
+            setTimeout(() => location.reload(), 900);
+        }).catch(err => {
+            showToast((err && err.message) || 'Error rejecting promotion', 'error');
+        });
+    }
+
+    function manageRoles(coachId, coachName, trigger) {
+        currentRoleButton = trigger;
+        document.getElementById('roleModalTitle').textContent = `Manage Roles - ${coachName}`;
+        document.getElementById('roleCoachId').value = coachId;
+
+        const rolesString = trigger && trigger.dataset.roles ? trigger.dataset.roles : '';
+        const currentRoles = rolesString.split(',').map(role => role.trim().toLowerCase()).filter(Boolean);
+
+        coordinatorCheckbox.checked = currentRoles.includes('coordinator');
+        adminCheckbox.checked = currentRoles.includes('admin');
+
+        roleModal.classList.add('show');
+    }
+
+    function hideRoleModal() {
+        roleModal.classList.remove('show');
+        if (roleForm) {
+            roleForm.reset();
+        }
+        currentRoleButton = null;
+    }
+
+    roleModal.addEventListener('click', function(event) {
+        if (event.target === roleModal) {
+            hideRoleModal();
+        }
+    });
+
+    if (roleForm) {
+        roleForm.addEventListener('submit', function(event) {
+            event.preventDefault();
+
+            const formData = new FormData(roleForm);
+            const params = new URLSearchParams();
+            for (const [key, value] of formData.entries()) {
+                params.append(key, value);
+            }
+
+            fetch(roleForm.action, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'Accept': 'application/json'
+                },
+                body: params.toString()
+            }).then(handleJsonResponse)
+            .then(data => {
+                showToast(data.message || 'Roles updated.', 'success');
+                hideRoleModal();
+                if (currentRoleButton && data.roles) {
+                    currentRoleButton.dataset.roles = data.roles.join(',');
+                }
+                setTimeout(() => location.reload(), 900);
+            }).catch(err => {
+                showToast((err && err.message) || 'Unable to update roles', 'error');
+            });
+        });
+    }
+</script>
+{% endblock %}
